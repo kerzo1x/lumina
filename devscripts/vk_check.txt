@@ -1,0 +1,15 @@
+# Vulkan validation pass over every Lumina pass (shadows, AO, godrays, post): noon, sunset, camera turned.
+# ./gradlew runDevClient -Pvalidation -PluminaScript=$PWD/devscripts/vk_check.txt -PluminaNewWorld=VTest -PluminaSeed=2026
+wait 300
+cmd weather clear
+cmd time set 6000
+cmd gamemode creative @p
+wait 200
+fps noon
+cmd time set 12500
+wait 200
+fps sunset
+cmd execute as @p at @s run tp @s ~ ~ ~ 90 10
+wait 200
+fps turned
+quit
