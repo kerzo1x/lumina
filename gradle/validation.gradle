@@ -1,0 +1,39 @@
+// Vulkan validation for dev runs (runDevClient, prodClient). Never part of the mod jar.
+//
+//   -Pvalidation            core checks: API usage, descriptors, render passes, object lifetimes
+//   -Pvalidation=sync       core + synchronization validation (missing barriers, use of a resource still in flight)
+//   -Pvalidation=gpuav      core + GPU-assisted validation (out of bounds reads in shaders, bad indices/indirect args)
+//   -PvalidationBreak       stop at the first error: the layer raises SIGTRAP, the JVM writes hs_err_pid*.log
+//                           whose Java frames show the call that broke the rule
+//
+// The report goes to <runDir>/vvl.log. VulkanMod's own validation switch is a compile time constant (off in
+// releases), so the layer is turned on through the Vulkan loader instead.
+
+ext.validationEnv = { File runDir ->
+    if (!project.hasProperty("validation"))
+        return [:]
+    String mode = project.property("validation").toString()
+    Map<String, String> env = [
+        "VK_LOADER_LAYERS_ENABLE"                          : "*validation",
+        "VK_KHRONOS_VALIDATION_REPORT_FLAGS"               : "error,warn,perf",
+        "VK_KHRONOS_VALIDATION_LOG_FILENAME"               : new File(runDir, "vvl.log").absolutePath,
+        "VK_KHRONOS_VALIDATION_DUPLICATE_MESSAGE_LIMIT"    : "3",
+        "VK_KHRONOS_VALIDATION_DEBUG_ACTION"               : project.hasProperty("validationBreak")
+                ? "VK_DBG_LAYER_ACTION_LOG_MSG,VK_DBG_LAYER_ACTION_BREAK" : "VK_DBG_LAYER_ACTION_LOG_MSG",
+    ]
+    if (mode == "sync")
+        env["VK_KHRONOS_VALIDATION_VALIDATE_SYNC"] = "true"
+    else if (mode == "gpuav")
+        env["VK_KHRONOS_VALIDATION_GPUAV_ENABLE"] = "true"
+    else if (!(mode in ["", "true", "core"]))
+        throw new GradleException("-Pvalidation=$mode: use core, sync or gpuav")
+    return env
+}
+
+// LWJGL natives for the machine the build runs on, so dev runs work on Windows and Linux alike
+ext.lwjglNatives = {
+    def os = org.gradle.internal.os.OperatingSystem.current()
+    if (os.windows) return "natives-windows"
+    if (os.macOsX) return "natives-macos"
+    return "natives-linux"
+}()

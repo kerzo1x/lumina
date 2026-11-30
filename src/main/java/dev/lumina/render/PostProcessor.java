@@ -53,6 +53,8 @@ public final class PostProcessor {
     private boolean godraysValid;
     private final Vector4f sunClip = new Vector4f();
     private final Matrix4f viewProjection = new Matrix4f();
+    /** The main depth image may only be sampled through a depth-only view, see {@link DepthView}. */
+    private final DepthView mainDepthView = new DepthView();
 
     public void ensureResources(int width, int height) {
         if (this.scene == null) {
@@ -106,7 +108,7 @@ public final class PostProcessor {
             mainDepth.transitionImageLayout(stack, commandBuffer, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
 
-        VTextureSelector.bindTexture(0, mainDepth);
+        VTextureSelector.bindTexture(0, this.mainDepthView.of(mainDepth));
         drawFullscreen(LuminaPipelines.copyDepth, this.sceneDepth);
 
         boolean occlusion = config.ambientOcclusion && config.ambientOcclusionStrength > 0.0f;
@@ -196,7 +198,7 @@ public final class PostProcessor {
         float aspect = (float) this.width / Math.max(1, this.height);
         LuminaUniforms.set(LuminaUniforms.SUN_SCREEN, ndcX * 0.5f + 0.5f, 0.5f - ndcY * 0.5f, intensity, aspect);
 
-        VTextureSelector.bindTexture(1, depth);
+        VTextureSelector.bindTexture(1, this.mainDepthView.of(depth));
         drawFullscreen(LuminaPipelines.godrays, this.godrays);
 
         // Soften the stepping of the radial march

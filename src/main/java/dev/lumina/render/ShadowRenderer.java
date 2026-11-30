@@ -56,6 +56,7 @@ import static org.lwjgl.vulkan.VK10.*;
  * shadow volume and asks for the ones the camera never saw to be meshed.
  */
 public final class ShadowRenderer {
+
     /** Half size in blocks of the area covered by the near cascade. */
     public static final float NEAR_EXTENT = 28.0f;
 
@@ -129,12 +130,14 @@ public final class ShadowRenderer {
         this.farBack.applySampler(comparison);
     }
 
+    /** For sampling: a depth-only view of the cascade's depth/stencil image, see {@link DepthView}. */
     public VulkanImage nearDepth() {
-        return this.near.framebuffer.getDepthAttachment();
+        return this.near.depthView.of(this.near.framebuffer.getDepthAttachment());
     }
 
+    /** For sampling: a depth-only view of the cascade's depth/stencil image, see {@link DepthView}. */
     public VulkanImage farDepth() {
-        return this.farFront.framebuffer.getDepthAttachment();
+        return this.farFront.depthView.of(this.farFront.framebuffer.getDepthAttachment());
     }
 
     /** Matrix taking positions relative to the current camera into the near cascade's clip space. */
@@ -476,6 +479,8 @@ public final class ShadowRenderer {
         final Framebuffer framebuffer;
         final RenderPass clearPass;
         final RenderPass loadPass;
+        /** Each cascade keeps its own view: the far pair swaps every few frames and would recreate a shared one. */
+        final DepthView depthView = new DepthView();
 
         /** Clip-space matrix for positions relative to (camX, camY, camZ). */
         final Matrix4f matrix = new Matrix4f();
